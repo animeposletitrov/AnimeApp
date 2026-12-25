@@ -224,7 +224,6 @@ document.addEventListener('click', function (event) {
   var button = event.target.closest('button');
   if (!button) return;
   var data = button.dataset;
-  if (data.do === 'subscribe') return openChannel();
   if (data.do === 'retry-auth') return authenticate();
   if (data.do === 'search') return search();
   if (data.do === 'random') return random();
@@ -262,18 +261,11 @@ document.addEventListener('change', function (event) {
   draw();
 });
 
-function openChannel() {
-  var link = 'https://t.me/posletitrov_anime';
-  var webApp = window.Telegram && window.Telegram.WebApp;
-  if (webApp && webApp.openTelegramLink) webApp.openTelegramLink(link);
-  else window.open(link, '_blank');
-}
-
 function showSubscribe(message) {
   document.getElementById('app').innerHTML = heroHtml() +
     '<h2>Доступ только для подписчиков</h2><p>' + esc(message || 'Подпишись на канал, чтобы открыть аниме-каталог.') + '</p>' +
-    '<button class="wide red" data-do="subscribe">📢 Подписаться на канал</button>' +
-    '<button class="wide" data-do="retry-auth">✅ Я подписался, проверить</button>';
+    '<p>Наш канал: <b>@posletitrov_anime</b></p>' +
+    '<button class="wide red" data-do="retry-auth">✅ Я подписался, проверить</button>';
 }
 
 function authenticate() {
