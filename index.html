@@ -97,6 +97,11 @@ function call(name, argument, done) {
     if (mine !== requestNumber) return;
     state.busy = false;
     state.error = String(error && error.message || error).replace('Error: ', '');
+    if (state.error.indexOf('Подпиш') !== -1) {
+      showSubscribe(state.error);
+      state.error = '';
+      return;
+    }
     draw();
   }
   if (inside) {
@@ -156,8 +161,12 @@ function open(slug) {
   });
 }
 
+function heroHtml() {
+  return '<div class="hero"><div class="hero-title"><h1>ПОСЛЕ ТИТРОВ</h1><div class="sub">ТВОЙ АНИМЕ-НАВИГАТОР</div></div>' + (banner ? '<img alt="" src="' + banner + '">' : '') + '</div>';
+}
+
 function homeHtml() {
-  var html = '<div class="hero"><div class="hero-title"><h1>ПОСЛЕ ТИТРОВ</h1><div class="sub">ТВОЙ АНИМЕ-НАВИГАТОР</div></div>' + (banner ? '<img alt="" src="' + banner + '">' : '') + '</div>' +
+  var html = heroHtml() +
     '<div class="search"><input id="q" placeholder="Что будем смотреть?" value="' + esc(state.query) + '"><button data-do="search">Найти</button><button class="dice" data-do="random" aria-label="Случайное аниме">🎲</button></div>';
   if (state.results && !state.results.length) html += '<p>Ничего не нашлось. Попробуйте написать иначе.</p>';
   if (state.results) {
@@ -215,6 +224,7 @@ document.addEventListener('click', function (event) {
   var button = event.target.closest('button');
   if (!button) return;
   var data = button.dataset;
+  if (data.do === 'subscribe') return openChannel();
   if (data.do === 'retry-auth') return authenticate();
   if (data.do === 'search') return search();
   if (data.do === 'random') return random();
@@ -252,10 +262,17 @@ document.addEventListener('change', function (event) {
   draw();
 });
 
+function openChannel() {
+  var link = 'https://t.me/posletitrov_anime';
+  var webApp = window.Telegram && window.Telegram.WebApp;
+  if (webApp && webApp.openTelegramLink) webApp.openTelegramLink(link);
+  else window.open(link, '_blank');
+}
+
 function showSubscribe(message) {
-  document.getElementById('app').innerHTML = '<div class="hero"><div class="hero-title"><h1>ПОСЛЕ ТИТРОВ</h1><div class="sub">ТВОЙ АНИМЕ-НАВИГАТОР</div></div>' + (banner ? '<img alt="" src="' + banner + '">' : '') + '</div>' +
+  document.getElementById('app').innerHTML = heroHtml() +
     '<h2>Доступ только для подписчиков</h2><p>' + esc(message || 'Подпишись на канал, чтобы открыть аниме-каталог.') + '</p>' +
-    '<a class="btn wide red" href="https://t.me/posletitrov_anime" target="_blank">📢 Подписаться на канал</a>' +
+    '<button class="wide red" data-do="subscribe">📢 Подписаться на канал</button>' +
     '<button class="wide" data-do="retry-auth">✅ Я подписался, проверить</button>';
 }
 
@@ -268,6 +285,7 @@ function authenticate() {
     if (!r || !r.ok || !r.subscribed) { showSubscribe(r && r.error); return; }
     PASS = r.pass;
     START = String(r.slug || START || '').replace(/^id(\d+)$/, '$1');
+    state.error = '';
     draw();
     loadBanner();
     if (START) open(START);
@@ -280,7 +298,6 @@ function authenticate() {
       .then(function (r) { return r.json(); }).then(complete).catch(failed);
   } else failed();
 }
-
 
 if (PASS && PASS.indexOf('__') !== 0) { draw(); loadBanner(); if (START) open(START); }
 else authenticate();
