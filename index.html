@@ -11,8 +11,8 @@
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:#0b0b0d;color:#f2f2f2;font:15px/1.45 system-ui,sans-serif;padding:12px}
 main{max-width:640px;margin:auto}
-h1{font-size:25px;text-align:center;margin:8px 0 2px;letter-spacing:1.5px;text-shadow:0 0 18px #ff4d6d}
-.sub{text-align:center;color:#c9c3c8;font-size:11px;letter-spacing:1.8px;margin:0 0 14px}
+h1{font-size:24px;text-align:center;margin-top:8px}
+.sub{text-align:center;color:#aaa;font-size:11px;letter-spacing:1px;margin-bottom:14px}
 h2{font-size:18px;margin:10px 0}
 p{margin:8px 0;color:#ccc}
 input,select{width:100%;background:#1b1b1f;border:1px solid #333;color:#fff;border-radius:12px;padding:11px;font:inherit;margin-bottom:8px}
@@ -30,12 +30,17 @@ button,.btn{background:#26111a;border:0;color:#fff;border-radius:12px;padding:11
 .nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
 .nav button:disabled{opacity:.35}
 body{background:radial-gradient(circle at 50% 0,#3a1024 0,#0b0b0d 420px) fixed #0b0b0d}
-.brand{text-align:center;padding:4px 0 0}
-.hero{width:100%;aspect-ratio:16/9;border-radius:18px;overflow:hidden;background:linear-gradient(135deg,#5b1330,#251046 60%,#101020);box-shadow:0 10px 30px #a3243b55}
-.hero img{width:100%;height:100%;object-fit:cover;object-position:center;display:block}
+.hero{border-radius:20px;overflow:hidden;background:linear-gradient(135deg,#5b1330,#251046 60%,#101020);box-shadow:0 10px 30px #a3243b55;padding:12px 12px 0}
+.hero-title{position:relative;text-align:center;padding:0 0 10px}
+.hero img{display:block;width:calc(100% + 24px);margin:0 -12px;height:170px;object-fit:cover;object-position:50% 25%}
+.hero h1{font-size:25px;letter-spacing:2px;margin:0;text-shadow:0 0 18px #ff4d6d}
+.hero .sub{margin:0;color:#ddd}
 .search{margin:16px 0 10px;padding:6px;background:#17131acc;border:1px solid #ff4d6d55;border-radius:18px;display:flex;gap:6px}
 .search input{margin:0;border:0;background:transparent;outline:0;min-width:0}
-.search button{background:linear-gradient(135deg,#e0355b,#8b1e4a);padding:11px 18px;font-weight:700}
+.search button{background:linear-gradient(135deg,#e0355b,#8b1e4a);padding:11px 14px;font-weight:700;white-space:nowrap}
+.search .dice{padding:8px 11px;font-size:20px;background:#35202a;border:1px solid #ff4d6d66}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:14px}
+.chips button{background:#26111a;border:1px solid #ff4d6d44;border-radius:20px;padding:6px 13px;font-size:13px}
 .card{background:#1a1218;border:1px solid #ffffff14;transition:transform .15s}
 .card:active{transform:scale(.96)}
 .spin{width:30px;height:30px;margin:14px auto;border:3px solid #ffffff22;border-top-color:#ff4d6d;border-radius:50%;animation:spin .8s linear infinite}
@@ -60,6 +65,7 @@ if (window.location && window.location.search && PASS.indexOf('__') === 0) {
 var state = { screen: 'home', query: '', results: null, anime: null, source: 0, episode: 0, error: '', busy: false };
 var requestNumber = 0;
 var banner = '';
+var IDEAS = ['Фрирен', 'Магическая битва', 'Атака титанов', 'Наруто'];
 
 if (window.Telegram && window.Telegram.WebApp) {
   window.Telegram.WebApp.ready();
@@ -97,7 +103,7 @@ function call(name, argument, done) {
     google.script.run.withSuccessHandler(success).withFailureHandler(failure)[name](PASS, argument);
     return;
   }
-  fetch(SERVER + '?api=' + (name === 'searchAnime' ? 'search' : 'anime') + '&t=' + encodeURIComponent(PASS) + '&q=' + encodeURIComponent(argument))
+  fetch(SERVER + '?api=' + (name === 'searchAnime' ? 'search' : name === 'randomAnime' ? 'random' : 'anime') + '&t=' + encodeURIComponent(PASS) + '&q=' + encodeURIComponent(argument || ''))
     .then(function (r) { return r.json(); })
     .then(function (r) { if (r.ok) success(r.data); else failure(r.error); })
     .catch(function () { failure('Нет связи с сервером. Попробуйте ещё раз.'); });
@@ -128,6 +134,13 @@ function search() {
   call('searchAnime', query, function (list) { state.results = list; });
 }
 
+function random() {
+  if (state.busy) return;
+  state.query = '';
+  state.results = null;
+  call('randomAnime', '', function (list) { state.results = list; });
+}
+
 function open(slug) {
   if (state.busy) return;
   call('getAnime', slug, function (anime) {
@@ -144,9 +157,8 @@ function open(slug) {
 }
 
 function homeHtml() {
-  var html = '<div class="brand"><h1>ПОСЛЕ ТИТРОВ</h1><div class="sub">ТВОЙ АНИМЕ-НАВИГАТОР</div></div>' +
-    (banner ? '<div class="hero"><img alt="" src="' + banner + '"></div>' : '') +
-    '<div class="search"><input id="q" placeholder="Что будем смотреть?" value="' + esc(state.query) + '"><button data-do="search">Найти</button></div>';
+  var html = '<div class="hero"><div class="hero-title"><h1>ПОСЛЕ ТИТРОВ</h1><div class="sub">ТВОЙ АНИМЕ-НАВИГАТОР</div></div>' + (banner ? '<img alt="" src="' + banner + '">' : '') + '</div>' +
+    '<div class="search"><input id="q" placeholder="Что будем смотреть?" value="' + esc(state.query) + '"><button data-do="search">Найти</button><button class="dice" data-do="random" aria-label="Случайное аниме">🎲</button></div>';
   if (state.results && !state.results.length) html += '<p>Ничего не нашлось. Попробуйте написать иначе.</p>';
   if (state.results) {
     html += '<div class="grid">' + state.results.map(function (a) {
@@ -203,7 +215,14 @@ document.addEventListener('click', function (event) {
   var button = event.target.closest('button');
   if (!button) return;
   var data = button.dataset;
+  if (data.do === 'retry-auth') return authenticate();
   if (data.do === 'search') return search();
+  if (data.do === 'random') return random();
+  if (data.q) {
+    var input = document.getElementById('q');
+    if (input) input.value = data.q;
+    return search();
+  }
   if (data.slug) return open(data.slug);
   if (data.do) state.screen = data.do;
   else if (data.ep !== undefined) {
@@ -233,9 +252,38 @@ document.addEventListener('change', function (event) {
   draw();
 });
 
-draw();
-loadBanner();
-if (START.indexOf('__') !== 0 && START) open(START);
+function showSubscribe(message) {
+  document.getElementById('app').innerHTML = '<div class="hero"><div class="hero-title"><h1>ПОСЛЕ ТИТРОВ</h1><div class="sub">ТВОЙ АНИМЕ-НАВИГАТОР</div></div>' + (banner ? '<img alt="" src="' + banner + '">' : '') + '</div>' +
+    '<h2>Доступ только для подписчиков</h2><p>' + esc(message || 'Подпишись на канал, чтобы открыть аниме-каталог.') + '</p>' +
+    '<a class="btn wide red" href="https://t.me/posletrov_anime" target="_blank">📢 Подписаться на канал</a>' +
+    '<button class="wide" data-do="retry-auth">✅ Я подписался, проверить</button>';
+}
+
+function authenticate() {
+  var webApp = window.Telegram && window.Telegram.WebApp;
+  var initData = webApp ? webApp.initData : '';
+  if (!initData) { showSubscribe('Открой приложение по ссылке из Telegram.'); return; }
+  document.getElementById('app').innerHTML = '<div class="spin"></div><p style="text-align:center">Проверяем подписку…</p>';
+  function complete(r) {
+    if (!r || !r.ok || !r.subscribed) { showSubscribe(r && r.error); return; }
+    PASS = r.pass;
+    START = String(r.slug || START || '').replace(/^id(\d+)$/, '$1');
+    draw();
+    loadBanner();
+    if (START) open(START);
+  }
+  function failed() { showSubscribe('Не удалось проверить подписку. Попробуй ещё раз.'); }
+  if (window.google && google.script && google.script.run) {
+    google.script.run.withSuccessHandler(complete).withFailureHandler(failed).authenticateMiniApp(initData);
+  } else if (SERVER) {
+    fetch(SERVER + '?api=auth&initData=' + encodeURIComponent(initData))
+      .then(function (r) { return r.json(); }).then(complete).catch(failed);
+  } else failed();
+}
+
+
+if (PASS && PASS.indexOf('__') !== 0) { draw(); loadBanner(); if (START) open(START); }
+else authenticate();
 </script>
 </body>
 </html>
